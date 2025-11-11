@@ -1,0 +1,33 @@
+{
+  "name": "catalog-node",
+  "version": "1.0.0",
+  "description": "Catalog API written in Node.js/Express with OpenTelemetry instrumentation",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "NODE_ENV=development node src/index.js"
+  },
+  "keywords": [
+    "otel",
+    "signoz",
+    "catalog"
+  ],
+  "author": "SigNoz Demo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.53.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.52.0",
+    "@opentelemetry/resources": "^1.9.0",
+    "@opentelemetry/sdk-node": "^0.52.1",
+    "@opentelemetry/semantic-conventions": "^1.21.0",
+    "axios": "^1.13.2",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "pino": "^10.1.0",
+    "pino-opentelemetry-transport": "^1.1.0"
+  }
+}

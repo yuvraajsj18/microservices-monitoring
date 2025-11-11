@@ -1,0 +1,57 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.104.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    env_file:
+      - .env
+    environment:
+      - DEPLOYMENT_ENVIRONMENT=${DEPLOYMENT_ENVIRONMENT:-demo}
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    networks:
+      - observability
+
+  pricing-fastapi:
+    build:
+      context: ./pricing-fastapi
+    restart: unless-stopped
+    environment:
+      - SERVICE_NAME=pricing-fastapi
+      - SERVICE_VERSION=1.0.0
+      - DEPLOYMENT_ENVIRONMENT=${DEPLOYMENT_ENVIRONMENT:-demo}
+      - DEFAULT_CURRENCY=USD
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_EXPORTER_OTLP_HEADERS=
+      - OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+      - PRICING_FAILURE_RATE=0.1
+    depends_on:
+      - otel-collector
+    networks:
+      - observability
+
+  catalog-node:
+    build:
+      context: ./catalog-node
+    restart: unless-stopped
+    environment:
+      - SERVICE_NAME=catalog-node
+      - SERVICE_VERSION=1.0.0
+      - DEPLOYMENT_ENVIRONMENT=${DEPLOYMENT_ENVIRONMENT:-demo}
+      - PORT=3000
+      - PRICING_BASE_URL=http://pricing-fastapi:8000
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/protobuf
+      - OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://otel-collector:4318/v1/logs
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=catalog-node,service.version=1.0.0,deployment.environment=${DEPLOYMENT_ENVIRONMENT:-demo}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - pricing-fastapi
+      - otel-collector
+    networks:
+      - observability
+
+networks:
+  observability:
+    driver: bridge

@@ -1,0 +1,41 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+  resource/demo:
+    attributes:
+      - key: deployment.environment
+        action: upsert
+        value: ${DEPLOYMENT_ENVIRONMENT}
+
+exporters:
+  otlphttp/signoz:
+    endpoint: ${SIGNOZ_OTLP_ENDPOINT}
+    headers:
+      signoz-ingestion-key: ${SIGNOZ_INGESTION_KEY}
+  logging/logs:
+    loglevel: debug
+
+service:
+  telemetry:
+    logs:
+      level: "debug"
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch, resource/demo]
+      exporters: [otlphttp/signoz]
+    metrics:
+      receivers: [otlp]
+      processors: [batch, resource/demo]
+      exporters: [otlphttp/signoz]
+    logs:
+      receivers: [otlp]
+      processors: [batch, resource/demo]
+      exporters: [logging/logs, otlphttp/signoz]
